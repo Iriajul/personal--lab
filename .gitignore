@@ -1,0 +1,22 @@
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+*.tfvars
+!*.tfvars.example
+
+# Ansible
+*.retry
+ansible/inventories/*/host_vars/*secret*
+ansible/inventories/*/group_vars/*secret*
+
+# Secrets / keys
+*.pem
+*.key
+!ansible/roles/**/files/*.key.example
+
+# OS / editor
+.DS_Store
+.vscode/
+*.swp
