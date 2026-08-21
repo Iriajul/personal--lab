@@ -1,0 +1,66 @@
+---
+- name: Run kubeadm init (only if not already initialized)
+  ansible.builtin.command: >
+    kubeadm init
+    --apiserver-advertise-address={{ ansible_host }}
+    --node-name={{ inventory_hostname }}
+  args:
+    creates: /etc/kubernetes/admin.conf
+
+- name: Create .kube directory for ubuntu user
+  ansible.builtin.file:
+    path: /home/ubuntu/.kube
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0755"
+
+- name: Copy admin.conf to ubuntu user's kubeconfig
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /home/ubuntu/.kube/config
+    remote_src: true
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+
+- name: Check whether Cilium CLI is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/cilium
+  register: cilium_cli_stat
+
+- name: Get latest stable Cilium CLI version
+  ansible.builtin.uri:
+    url: https://raw.githubusercontent.com/cilium/cilium-cli/main/stable.txt
+    return_content: true
+  register: cilium_cli_version
+  when: not cilium_cli_stat.stat.exists
+
+- name: Download and install Cilium CLI
+  ansible.builtin.unarchive:
+    src: "https://github.com/cilium/cilium-cli/releases/download/{{ cilium_cli_version.content | trim }}/cilium-linux-amd64.tar.gz"
+    dest: /usr/local/bin
+    remote_src: true
+    mode: "0755"
+  when: not cilium_cli_stat.stat.exists
+
+- name: Check whether Cilium is already installed in the cluster
+  ansible.builtin.command: cilium status --wait=false
+  environment:
+    KUBECONFIG: /home/ubuntu/.kube/config
+  become: false
+  register: cilium_status
+  failed_when: false
+  changed_when: false
+
+- name: Install Cilium CNI into the cluster
+  ansible.builtin.command: cilium install
+  environment:
+    KUBECONFIG: /home/ubuntu/.kube/config
+  become: false
+  when: cilium_status.rc != 0
+
+- name: Generate the kubeadm join command for workers
+  ansible.builtin.command: kubeadm token create --print-join-command
+  register: kubeadm_join_command
+  changed_when: false

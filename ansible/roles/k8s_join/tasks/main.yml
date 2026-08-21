@@ -1,0 +1,5 @@
+---
+- name: Join this node to the cluster (only if not already joined)
+  ansible.builtin.command: "{{ hostvars[groups['k8s_master'][0]]['kubeadm_join_command']['stdout'] }}"
+  args:
+    creates: /etc/kubernetes/kubelet.conf

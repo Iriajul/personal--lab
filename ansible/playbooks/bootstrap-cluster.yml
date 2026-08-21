@@ -1,0 +1,18 @@
+---
+- name: Install kubeadm, kubelet, kubectl on all nodes
+  hosts: k8s_cluster
+  become: true
+  roles:
+    - kubeadm
+
+- name: Initialize control plane and install Cilium CNI
+  hosts: k8s_master
+  become: true
+  roles:
+    - k8s_init
+
+- name: Join worker nodes to the cluster
+  hosts: k8s_workers
+  become: true
+  roles:
+    - k8s_join
