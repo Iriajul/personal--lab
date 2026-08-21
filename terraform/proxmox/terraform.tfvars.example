@@ -1,5 +1,5 @@
 proxmox_api_url   = "https://192.168.122.10:8006/api2/json"
 proxmox_api_token = "terraform@pve!provider=<your-token-secret>"
 target_node       = "pve-nested"
-template_vm_id    = 9000
+template_vm_id    = 9001
 ssh_public_key    = "ssh-ed25519 AAAA...your-public-key... user@host"
